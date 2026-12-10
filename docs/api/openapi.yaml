@@ -1,0 +1,5368 @@
+---
+openapi: 3.1.2
+info:
+  title: 穷 · REST API
+  version: 0.1.0
+  description: 首版设计契约。域名为测试示例，管理操作使用独立后台域名与会话。
+servers:
+- url: https://www.qiong.example/api/v1
+paths:
+  "/public/groups":
+    get:
+      operationId: publicListGroups
+      summary: 列出可发现分组
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/GroupPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/groups/{groupId}":
+    get:
+      operationId: publicGetGroup
+      summary: 读取分组
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Group"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/posts":
+    get:
+      operationId: publicListPosts
+      summary: 按发布时间列出帖子
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/posts/{postId}":
+    get:
+      operationId: publicGetPost
+      summary: 读取帖子当前字段投影
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。 仅登录可见时，匿名读取返回基本信息，details 为 null。
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/posts/{postId}/comments":
+    get:
+      operationId: publicListComments
+      summary: 读取有权查看的评论与回复
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      - name: parentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommentPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/search/posts":
+    get:
+      operationId: publicSearchPosts
+      summary: 按可读字段搜索帖子
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/activities":
+    get:
+      operationId: publicListActivities
+      summary: 列出活动
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ActivityPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/activities/{activityId}":
+    get:
+      operationId: publicGetActivity
+      summary: 读取打卡当前字段投影
+      tags:
+      - Public
+      security: []
+      description: 固定匿名投影，忽略会话 Cookie。 仅登录可见时，匿名读取返回基本信息，details 为 null。
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/groups":
+    get:
+      operationId: communityListGroups
+      summary: 列出可发现分组
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/GroupPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/groups/{groupId}":
+    get:
+      operationId: communityGetGroup
+      summary: 读取分组
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Group"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts":
+    get:
+      operationId: communityListPosts
+      summary: 按发布时间列出帖子
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    post:
+      operationId: publishPost
+      summary: 发布图文帖子
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '413':
+          "$ref": "#/components/responses/Error413"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}":
+    get:
+      operationId: communityGetPost
+      summary: 读取帖子当前字段投影
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。 仅登录可见时，匿名读取返回基本信息，details 为 null。
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    patch:
+      operationId: editPost
+      summary: 编辑尚未锁定的帖子
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostEdit"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/comments":
+    get:
+      operationId: communityListComments
+      summary: 读取有权查看的评论与回复
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      - name: parentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommentPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    post:
+      operationId: addComment
+      summary: 评论或回复
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CommentInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostComment"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/search/posts":
+    get:
+      operationId: communitySearchPosts
+      summary: 按可读字段搜索帖子
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities":
+    get:
+      operationId: communityListActivities
+      summary: 列出活动
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ActivityPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    post:
+      operationId: publishActivity
+      summary: 发起打卡
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}":
+    get:
+      operationId: communityGetActivity
+      summary: 读取打卡当前字段投影
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      description: 会话可选，按读者权限投影。 仅登录可见时，匿名读取返回基本信息，details 为 null。
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    patch:
+      operationId: editActivity
+      summary: 编辑首人报名之前的活动
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityEdit"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/auth/email/request":
+    post:
+      operationId: requestEmail
+      summary: 请求社区邮件链接
+      description: 仅接受来自已配置社区同源页面的 JSON 请求。有效请求的受理结果不透露邮箱是否已登记。
+      tags:
+      - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmailRequest"
+      responses:
+        '202':
+          description: 请求已受理
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/auth/email/preview":
+    post:
+      operationId: previewEmail
+      summary: 预览社区邮箱登录与账号切换
+      description: 仅接受来自已配置社区同源页面的 JSON 请求。可读取当前社区会话判断是否需要切换，不消费挑战、不设置会话；所有响应禁止缓存。
+      tags:
+      - Auth
+      security:
+      - {}
+      - communitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmailConfirm"
+      responses:
+        '200':
+          description: 当前账号与邮箱挑战的关系
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommunityEmailPreview"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '410':
+          "$ref": "#/components/responses/Error410"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/auth/email/confirm":
+    post:
+      operationId: confirmEmail
+      summary: 确认邮箱挑战并设置社区 Cookie
+      description: 仅接受来自已配置社区同源页面的 JSON 请求。跨账号确认要求切换凭证，所有响应禁止缓存。
+      tags:
+      - Auth
+      security:
+      - {}
+      - communitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CommunityEmailConfirm"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/SessionResult"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+              description: 建立或清除当前用途的 host-only 会话 Cookie
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '409':
+          "$ref": "#/components/responses/Error409"
+          description: AUTH_CONTEXT_CHANGED。切换凭证缺失、无效或会话已变更；重新预览，挑战和会话状态保持。
+        '410':
+          "$ref": "#/components/responses/Error410"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/auth/csrf":
+    get:
+      operationId: getCsrfToken
+      summary: 取得当前社区会话的写操作令牌
+      tags:
+      - Auth
+      security:
+      - communitySession: []
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CsrfToken"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/auth/session/logout":
+    post:
+      operationId: logout
+      summary: 撤销当前会话
+      tags:
+      - Auth
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: 建立或清除当前用途的 host-only 会话 Cookie
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/account/profile":
+    get:
+      operationId: getOwnProfile
+      summary: 读取本人资料
+      tags:
+      - Account
+      security:
+      - communitySession: []
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Profile"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    patch:
+      operationId: patchOwnProfile
+      summary: 更新昵称、头像或展示偏好
+      tags:
+      - Account
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProfileUpdate"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Profile"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/account/close":
+    post:
+      operationId: closeAccount
+      summary: 确认后注销账户与全部会话
+      tags:
+      - Account
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/profiles/{userId}":
+    get:
+      operationId: getPublicProfile
+      summary: 读取个人主页基础资料
+      tags:
+      - Account
+      security: []
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Profile"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/profiles/{userId}/posts":
+    get:
+      operationId: listProfilePosts
+      summary: 读取已开启展示的帖子
+      tags:
+      - Account
+      security:
+      - {}
+      - communitySession: []
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/media/uploads":
+    post:
+      operationId: requestUpload
+      summary: 申请短期直传凭据
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UploadIntent"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/UploadGrant"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '413':
+          "$ref": "#/components/responses/Error413"
+        '415':
+          "$ref": "#/components/responses/Error415"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/media/uploads/{mediaId}/confirm":
+    post:
+      operationId: confirmUpload
+      summary: 校验暂存对象并冻结正式媒体
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: mediaId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MediaReference"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '413':
+          "$ref": "#/components/responses/Error413"
+        '415':
+          "$ref": "#/components/responses/Error415"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/media/{mediaId}":
+    get:
+      operationId: readMedia
+      summary: 按当前权限读取平台图片
+      tags:
+      - Community
+      security:
+      - {}
+      - communitySession: []
+      parameters:
+      - name: mediaId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+        '200':
+          description: 按实际类型返回图片
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+  "/posts/{postId}/visibility":
+    patch:
+      operationId: updatePostVisibility
+      summary: 更新帖子可见性
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/VisibilityUpdate"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/additions":
+    post:
+      operationId: addPostAddition
+      summary: 追加已发布帖的说明
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AdditionInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Addition"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/redactions":
+    post:
+      operationId: redactPost
+      summary: 遮盖原文或图片
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/Redaction"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/comments/{commentId}":
+    patch:
+      operationId: editComment
+      summary: 编辑尚未锁定的评论
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CommentEdit"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostComment"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/comments/{commentId}/redactions":
+    post:
+      operationId: redactComment
+      summary: 遮盖评论文字
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TextRedaction"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostComment"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/like":
+    put:
+      operationId: setLike
+      summary: 设置点赞
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    delete:
+      operationId: removeLike
+      summary: 移除点赞
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/bookmark":
+    put:
+      operationId: setBookmark
+      summary: 设置收藏
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    delete:
+      operationId: removeBookmark
+      summary: 移除收藏
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/mute":
+    put:
+      operationId: setMute
+      summary: 设置讨论静音
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    delete:
+      operationId: removeMute
+      summary: 移除讨论静音
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/bookmarks":
+    get:
+      operationId: listBookmarks
+      summary: 列出本人收藏
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/RecordPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/bookmarks/{recordId}":
+    delete:
+      operationId: deleteBookmarkRecord
+      summary: 移除收藏记录或占位
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/posts/{postId}/reading":
+    post:
+      operationId: recordRead
+      summary: 记录已成功打开的正文
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/history":
+    get:
+      operationId: listHistory
+      summary: 列出本人历史
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/RecordPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    delete:
+      operationId: clearHistory
+      summary: 清空本人历史
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/history/{recordId}":
+    delete:
+      operationId: deleteHistoryItem
+      summary: 移除历史项
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/notifications":
+    get:
+      operationId: listNotifications
+      summary: 列出站内通知
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/NotificationPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/notifications/{notificationId}/read":
+    put:
+      operationId: readNotification
+      summary: 标记站内通知已读
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/visibility":
+    patch:
+      operationId: updateActivityVisibility
+      summary: 更新活动可见性
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/VisibilityUpdate"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/additions":
+    post:
+      operationId: addActivityNote
+      summary: 追加活动说明
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AdditionInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Addition"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/extensions":
+    post:
+      operationId: extendActivity
+      summary: 延长活动截止日
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityExtend"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/cancel":
+    post:
+      operationId: cancelActivity
+      summary: 活动开始前取消
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReasonInput"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/enrollments":
+    post:
+      operationId: enrollActivity
+      summary: 加入打卡
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Enrollment"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/enrollments/current":
+    delete:
+      operationId: leaveActivity
+      summary: 退出当前参与周期
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/activities/{activityId}/checkins":
+    post:
+      operationId: addCheckin
+      summary: 记录当天或补记
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CheckinInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Checkin"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+    get:
+      operationId: readActivityCheckins
+      summary: 参与者读取可见打卡记录
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CheckinPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/me/checkins":
+    get:
+      operationId: readOwnCheckins
+      summary: 读取本人的各周期打卡记录
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CheckinPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/reports":
+    post:
+      operationId: submitReport
+      summary: 提交用户举报
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReportInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Report"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/feedback":
+    post:
+      operationId: submitFeedback
+      summary: 提交反馈或人工复核申请
+      tags:
+      - Community
+      security:
+      - communitySession: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/FeedbackInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Feedback"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/email/request":
+    post:
+      operationId: requestAdminEmail
+      summary: 请求后台登录邮件
+      tags:
+      - Admin
+      security: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmailRequest"
+      responses:
+        '202':
+          description: 请求已受理
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/email/confirm":
+    post:
+      operationId: confirmAdminEmail
+      summary: 确认邮箱并获取后台验证挑战
+      tags:
+      - Admin
+      security: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmailConfirm"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminChallenge"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '410':
+          "$ref": "#/components/responses/Error410"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/totp/enrollment":
+    post:
+      operationId: beginTotpEnrollment
+      summary: 使用管理员单次批准开始绑定
+      tags:
+      - Admin
+      security: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/EmailConfirm"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TotpEnrollment"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '410':
+          "$ref": "#/components/responses/Error410"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/totp/enrollment/confirm":
+    post:
+      operationId: verifyTotpEnrollment
+      summary: 确认首个动态码并激活
+      tags:
+      - Admin
+      security: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AdminVerify"
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '410':
+          "$ref": "#/components/responses/Error410"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/totp/verify":
+    post:
+      operationId: verifyAdminTotp
+      summary: 确认动态码并设置后台 Cookie
+      tags:
+      - Admin
+      security: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AdminVerify"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminSession"
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: 建立或清除当前用途的 host-only 会话 Cookie
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '410':
+          "$ref": "#/components/responses/Error410"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/csrf":
+    get:
+      operationId: getAdminCsrfToken
+      summary: 取得当前后台会话的写操作令牌
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CsrfToken"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/auth/session/logout":
+    post:
+      operationId: logoutAdmin
+      summary: 撤销后台会话
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: 建立或清除当前用途的 host-only 会话 Cookie
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/reports":
+    get:
+      operationId: adminListReports
+      summary: 列出举报队列
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ReportPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/reports/{reportId}/decision":
+    post:
+      operationId: adminDecideReport
+      summary: 驳回举报或执行隐藏并记审计
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReportDecision"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Report"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/feedback":
+    get:
+      operationId: adminListFeedback
+      summary: 列出反馈及复核申请
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/FeedbackPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/feedback/{feedbackId}/decision":
+    post:
+      operationId: adminDecideFeedback
+      summary: 人工处理反馈或复核
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: feedbackId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/FeedbackDecision"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Feedback"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/content/inspect":
+    post:
+      operationId: adminInspectContent
+      summary: 有职责地查看举报目标
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/InspectTarget"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminTargetState"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/content/hide":
+    post:
+      operationId: adminHideContent
+      summary: 隐藏指定内容
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReportInput"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminTargetState"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/content/restore":
+    post:
+      operationId: adminRestoreContent
+      summary: 恢复指定内容
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReportInput"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminTargetState"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/activities/{activityId}/interrupt":
+    post:
+      operationId: adminInterruptActivity
+      summary: 平台中止打卡
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReasonInput"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/groups":
+    post:
+      operationId: adminCreateGroup
+      summary: 创建平台预置分组
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/GroupInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Group"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/groups/{groupId}":
+    patch:
+      operationId: adminEditGroup
+      summary: 编辑预置分组资料
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/GroupInput"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Group"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/users":
+    get:
+      operationId: adminListUsers
+      summary: 列出运营可查看的账号
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminUserPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/users/{userId}/roles":
+    put:
+      operationId: adminUpdateRoles
+      summary: 更新后台角色
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AdminRoleUpdate"
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AdminUser"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/users/{userId}/totp-reset":
+    post:
+      operationId: adminResetTotp
+      summary: 批准换绑并撤销旧后台会话
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReasonInput"
+      responses:
+        '202':
+          description: 请求已受理
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/users/{userId}/restrictions":
+    post:
+      operationId: adminRestrictUser
+      summary: 设置公开参与限制
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RestrictionInput"
+      responses:
+        '201':
+          description: 资源已创建
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Restriction"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
+        '422':
+          "$ref": "#/components/responses/Error422"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/users/{userId}/restrictions/{restrictionId}":
+    delete:
+      operationId: adminLiftRestriction
+      summary: 解除公开参与限制
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: restrictionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 256
+      responses:
+        '204':
+          description: 操作成功
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/admin/audit":
+    get:
+      operationId: adminListAudit
+      summary: 读取审计记录
+      tags:
+      - Admin
+      security:
+      - adminSession: []
+      servers:
+      - url: https://admin.qiong.example/api/v1
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 1024
+      responses:
+        '200':
+          description: 读取或操作成功
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuditPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+components:
+  responses:
+    Error400:
+      description: 输入或请求格式错误
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error401:
+      description: 需要认证或凭据不可用
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error403:
+      description: 当前身份无权执行操作
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error404:
+      description: 资源不存在或不可访问
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error409:
+      description: 状态、版本或幂等键冲突
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error410:
+      description: 挑战失效
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error413:
+      description: 文件或请求过大
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error415:
+      description: 格式不受支持
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error422:
+      description: 字段不符合业务约束
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Error429:
+      description: 请求频率超出额度
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+      headers:
+        Retry-After:
+          schema:
+            type: string
+          description: 可估算时提供
+    Error503:
+      description: 依赖暂不可用
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+      headers:
+        Retry-After:
+          schema:
+            type: string
+          description: 可估算时提供
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+        detail:
+          type: string
+        requestId:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - code
+      - requestId
+    Group:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+      required:
+      - id
+      - slug
+      - name
+      - description
+    GroupInput:
+      type: object
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+      required:
+      - slug
+      - name
+      - description
+    Attribution:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+        profileId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - displayName
+      - profileId
+    Profile:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        nickname:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 24
+          - type: 'null'
+        avatarPath:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 1024
+            pattern: "^/(?!/)"
+          - type: 'null'
+        showPosts:
+          type: boolean
+      required:
+      - id
+      - nickname
+      - avatarPath
+      - showPosts
+    ProfileUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        nickname:
+          type: string
+          minLength: 2
+          maxLength: 24
+        avatarMediaId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        showPosts:
+          type: boolean
+      minProperties: 1
+    PostSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        author:
+          "$ref": "#/components/schemas/Attribution"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          type: string
+          enum:
+          - public
+          - authenticated
+          default: public
+        publishedAt:
+          type: string
+          format: date-time
+        detailsReadable:
+          type: boolean
+      required:
+      - id
+      - groupId
+      - author
+      - title
+      - visibility
+      - publishedAt
+      - detailsReadable
+    Addition:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        publishedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - markdown
+      - publishedAt
+    PostBody:
+      type: object
+      additionalProperties: false
+      properties:
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        preferences:
+          type: array
+          items:
+            type: string
+            enum:
+            - similar_experiences
+            - advice
+            - different_views
+          maxItems: 3
+          uniqueItems: true
+          default: []
+        additions:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Addition"
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        updatedAt:
+          type: string
+          format: date-time
+        editLocked:
+          type: boolean
+      required:
+      - markdown
+      - preferences
+      - additions
+      - version
+      - updatedAt
+      - editLocked
+    Post:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          "$ref": "#/components/schemas/PostSummary"
+        details:
+          anyOf:
+          - "$ref": "#/components/schemas/PostBody"
+          - type: 'null'
+      required:
+      - summary
+      - details
+    PostComment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        parentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        author:
+          "$ref": "#/components/schemas/Attribution"
+        markdown:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 5000
+          - type: 'null'
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        hidden:
+          type: boolean
+        editLocked:
+          type: boolean
+      required:
+      - id
+      - postId
+      - parentId
+      - author
+      - markdown
+      - publishedAt
+      - updatedAt
+      - version
+      - hidden
+      - editLocked
+    PostInput:
+      type: object
+      additionalProperties: false
+      properties:
+        groupId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        visibility:
+          type: string
+          enum:
+          - public
+          - authenticated
+          default: public
+        preferences:
+          type: array
+          items:
+            type: string
+            enum:
+            - similar_experiences
+            - advice
+            - different_views
+          maxItems: 3
+          uniqueItems: true
+          default: []
+        mediaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 9
+          uniqueItems: true
+      required:
+      - groupId
+      - title
+      - markdown
+    PostEdit:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        preferences:
+          type: array
+          items:
+            type: string
+            enum:
+            - similar_experiences
+            - advice
+            - different_views
+          maxItems: 3
+          uniqueItems: true
+          default: []
+        mediaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 9
+          uniqueItems: true
+      required:
+      - expectedVersion
+      minProperties: 2
+    VisibilityUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        visibility:
+          type: string
+          enum:
+          - public
+          - authenticated
+          default: public
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - visibility
+      - expectedVersion
+    AdditionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - markdown
+    CommentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        parentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - markdown
+    CommentEdit:
+      type: object
+      additionalProperties: false
+      properties:
+        markdown:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - markdown
+      - expectedVersion
+    TextRange:
+      type: object
+      additionalProperties: false
+      properties:
+        start:
+          type: integer
+          minimum: 0
+          maximum: 20000
+        end:
+          type: integer
+          minimum: 1
+          maximum: 20000
+      required:
+      - start
+      - end
+    Redaction:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        ranges:
+          type: array
+          items:
+            "$ref": "#/components/schemas/TextRange"
+          minItems: 1
+          maxItems: 20
+        mediaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 9
+          uniqueItems: true
+      required:
+      - expectedVersion
+      anyOf:
+      - required:
+        - ranges
+      - required:
+        - mediaIds
+    TextRedaction:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        ranges:
+          type: array
+          items:
+            "$ref": "#/components/schemas/TextRange"
+          minItems: 1
+          maxItems: 20
+      required:
+      - expectedVersion
+      - ranges
+    UploadIntent:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaType:
+          type: string
+          enum:
+          - image/jpeg
+          - image/png
+          - image/webp
+        bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        sha256:
+          type: string
+          pattern: "^[a-fA-F0-9]{64}$"
+      required:
+      - mediaType
+      - bytes
+      - sha256
+    UploadGrant:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+        method:
+          type: string
+          enum:
+          - PUT
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - uploadUrl
+      - method
+      - headers
+      - expiresAt
+    MediaReference:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        path:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          pattern: "^/(?!/)"
+      required:
+      - id
+      - path
+    AssociatedPost:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum:
+          - available
+          - sign_in_required
+          - unavailable
+        post:
+          anyOf:
+          - "$ref": "#/components/schemas/PostSummary"
+          - type: 'null'
+      required:
+      - state
+      - post
+    ActivitySummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        author:
+          "$ref": "#/components/schemas/Attribution"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visibility:
+          type: string
+          enum:
+          - public
+          - authenticated
+          default: public
+        publishedAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - scheduled
+          - active
+          - grace
+          - closed
+          - cancelled
+          - interrupted
+        detailsReadable:
+          type: boolean
+      required:
+      - id
+      - groupId
+      - author
+      - title
+      - visibility
+      - publishedAt
+      - timezone
+      - startDate
+      - endDate
+      - status
+      - detailsReadable
+    ActivityBody:
+      type: object
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+        relatedPost:
+          anyOf:
+          - "$ref": "#/components/schemas/AssociatedPost"
+          - type: 'null'
+        additions:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Addition"
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - description
+      - goal
+      - relatedPost
+      - additions
+      - version
+    Activity:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          "$ref": "#/components/schemas/ActivitySummary"
+        details:
+          anyOf:
+          - "$ref": "#/components/schemas/ActivityBody"
+          - type: 'null'
+      required:
+      - summary
+      - details
+    ActivityInput:
+      type: object
+      additionalProperties: false
+      properties:
+        groupId:
+          type: string
+          format: uuid
+        relatedPostId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+        visibility:
+          type: string
+          enum:
+          - public
+          - authenticated
+          default: public
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+          default: Asia/Singapore
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - groupId
+      - title
+      - description
+      - goal
+      - startDate
+      - endDate
+    ActivityEdit:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 500
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - expectedVersion
+      minProperties: 2
+    ActivityExtend:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        endDate:
+          type: string
+          format: date
+      required:
+      - expectedVersion
+      - endDate
+    ReasonInput:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
+    Enrollment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        activityId:
+          type: string
+          format: uuid
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - activityId
+      - joinedAt
+    CheckinInput:
+      type: object
+      additionalProperties: false
+      properties:
+        activityDate:
+          type: string
+          format: date
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - activityDate
+    Checkin:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        activityId:
+          type: string
+          format: uuid
+        participant:
+          "$ref": "#/components/schemas/Attribution"
+        activityDate:
+          type: string
+          format: date
+        submittedAt:
+          type: string
+          format: date-time
+        backfilled:
+          type: boolean
+        note:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 500
+          - type: 'null'
+      required:
+      - id
+      - activityId
+      - participant
+      - activityDate
+      - submittedAt
+      - backfilled
+      - note
+    RecordItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+          - available
+          - unavailable
+        post:
+          anyOf:
+          - "$ref": "#/components/schemas/PostSummary"
+          - type: 'null'
+      required:
+      - id
+      - recordedAt
+      - state
+      - post
+    Notification:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - comment
+          - reply
+          - activity_started
+          - activity_extended
+          - activity_cancelled
+          - activity_interrupted
+          - activity_ended
+          - moderation
+          - feedback
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        targetPath:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 1024
+            pattern: "^/(?!/)"
+          - type: 'null'
+        message:
+          type: string
+          maxLength: 1000
+      required:
+      - id
+      - kind
+      - createdAt
+      - readAt
+      - targetPath
+      - message
+    EmailRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        returnTo:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          pattern: "^/(?!/)"
+      required:
+      - email
+    EmailConfirm:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 24
+          maxLength: 256
+      required:
+      - token
+    CommunityEmailConfirm:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 24
+          maxLength: 256
+        switchProof:
+          type: string
+          minLength: 1
+          description: 仅在用户确认跨账号切换时提交的短期签名凭证。
+      required:
+      - token
+    CommunityEmailPreview:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        properties:
+          requiresSwitch:
+            type: boolean
+            const: false
+        required:
+        - requiresSwitch
+      - type: object
+        additionalProperties: false
+        properties:
+          requiresSwitch:
+            type: boolean
+            const: true
+          targetEmailMasked:
+            type: string
+            minLength: 1
+          switchProof:
+            type: string
+            minLength: 1
+        required:
+        - requiresSwitch
+        - targetEmailMasked
+        - switchProof
+    SessionResult:
+      type: object
+      additionalProperties: false
+      properties:
+        returnTo:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          pattern: "^/(?!/)"
+        needsNickname:
+          type: boolean
+      required:
+      - returnTo
+      - needsNickname
+    AdminChallenge:
+      type: object
+      additionalProperties: false
+      properties:
+        challenge:
+          type: string
+          minLength: 24
+          maxLength: 256
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - challenge
+      - expiresAt
+    AdminVerify:
+      type: object
+      additionalProperties: false
+      properties:
+        challenge:
+          type: string
+          minLength: 24
+          maxLength: 256
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+      required:
+      - challenge
+      - code
+    AdminSession:
+      type: object
+      additionalProperties: false
+      properties:
+        returnTo:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          pattern: "^/(?!/)"
+      required:
+      - returnTo
+    CsrfToken:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 24
+          maxLength: 256
+      required:
+      - token
+    TotpEnrollment:
+      type: object
+      additionalProperties: false
+      properties:
+        challenge:
+          type: string
+          minLength: 24
+          maxLength: 256
+        setupUri:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - challenge
+      - setupUri
+      - expiresAt
+    Target:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - post
+          - comment
+          - activity
+          - checkin
+        id:
+          type: string
+          format: uuid
+      required:
+      - type
+      - id
+    ReportInput:
+      type: object
+      additionalProperties: false
+      properties:
+        target:
+          "$ref": "#/components/schemas/Target"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - target
+      - reason
+    InspectTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        target:
+          "$ref": "#/components/schemas/Target"
+        reportId:
+          type: string
+          format: uuid
+      required:
+      - target
+    Report:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        target:
+          "$ref": "#/components/schemas/Target"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - open
+          - dismissed
+          - actioned
+      required:
+      - id
+      - target
+      - reason
+      - createdAt
+      - status
+    ReportDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        decision:
+          type: string
+          enum:
+          - dismiss
+          - hide
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - decision
+      - reason
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        moderationActionId:
+          type: string
+          format: uuid
+      required:
+      - message
+    Feedback:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        createdAt:
+          type: string
+          format: date-time
+        moderationActionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - open
+          - resolved
+      required:
+      - id
+      - message
+      - createdAt
+      - moderationActionId
+      - status
+    FeedbackDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        decision:
+          type: string
+          enum:
+          - respond
+          - uphold
+          - restore
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - decision
+      - reason
+    RestrictionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+      required:
+      - reason
+      - startsAt
+      - endsAt
+    Restriction:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - userId
+      - reason
+      - startsAt
+      - endsAt
+    AdminUser:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        nickname:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 24
+          - type: 'null'
+        accountState:
+          type: string
+          enum:
+          - active
+          - closed
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - moderator
+            - administrator
+        restriction:
+          anyOf:
+          - "$ref": "#/components/schemas/Restriction"
+          - type: 'null'
+      required:
+      - id
+      - nickname
+      - accountState
+      - roles
+      - restriction
+    AdminRoleUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - moderator
+            - administrator
+          maxItems: 2
+          uniqueItems: true
+      required:
+      - roles
+    AdminTargetState:
+      type: object
+      additionalProperties: false
+      properties:
+        target:
+          "$ref": "#/components/schemas/Target"
+        state:
+          type: string
+          enum:
+          - visible
+          - hidden
+        summary:
+          type: string
+          maxLength: 1000
+        reviewableText:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 20000
+          - type: 'null'
+      required:
+      - target
+      - state
+      - summary
+      - reviewableText
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        actorId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - action
+      - actorId
+      - targetId
+      - reason
+      - createdAt
+    GroupPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Group"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    PostPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PostSummary"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    CommentPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PostComment"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    ActivityPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ActivitySummary"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    CheckinPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Checkin"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    RecordPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RecordItem"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    NotificationPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Notification"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    ReportPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Report"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    FeedbackPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Feedback"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    AuditPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AuditEntry"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    AdminUserPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/AdminUser"
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+  securitySchemes:
+    communitySession:
+      type: apiKey
+      in: cookie
+      name: __Host-qiong_session
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: __Host-qiong_admin
