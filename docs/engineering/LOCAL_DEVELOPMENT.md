@@ -123,4 +123,16 @@ curl -i http://127.0.0.1:8080/api/v1/auth/email/request \
   --data '{"email":"tester@example.test","returnTo":"/"}'
 ```
 
-新请求应得到无正文的 `202`。一分钟内重试同一邮箱应得到 `429` 和 `Retry-After`。在独立测试库中用 `make check-auth-storage` 验证并发额度与数据一致性。T02 验证以写入加密待办为止，实际投递由 T03 验收。
+新请求应得到无正文的 `202`。一分钟内重试同一邮箱应得到 `429` 和 `Retry-After`。在独立测试库中用 `make check-auth-storage` 验证并发额度与数据一致性。
+
+## 本地验证邮件投递
+
+使用默认 Compose 的 `make dev` 会给执行器设置本地数据库和 Mailpit SMTP 端口。直接运行执行器时，设置 `QIONG_WORKER_DATABASE_URL`、与 API 相同的 `QIONG_AUTH_KEY`、`QIONG_COMMUNITY_ORIGIN` 和 `QIONG_MAILPIT_SMTP_ADDR`。Mailpit SMTP 默认为 `127.0.0.1:11025`，适配器只接受回环地址。
+
+1. 启动并保持 `make dev` 运行，确认日志有 `community email delivery enabled`。如果日志显示投递已禁用，检查执行器环境。使用自定义 API 数据库地址时，启动流程要求另行配置执行器数据库和 SMTP。
+2. 在另一终端运行 `make check-auth-delivery`。命令检查 API 和执行器，向每次生成的合成邮箱申请链接，再到 Mailpit 核对收件及链接片段。成功后也可在 Mailpit 收件箱中查看这封测试邮件，默认地址为 `http://127.0.0.1:18025`。社区确认页面由 T06 交付。
+3. `make check-auth-storage` 单独验证 PostgreSQL 约束、并发领取、租约过期重领、失效批次拦截和密文清理。它使用隔离测试库，不投递邮件。
+
+本地故障演练可用 `docker-compose --env-file .env.local stop mailpit` 暂停收件服务。提交一个新的合成邮箱请求，观察执行器记录 `outcome=retry`，再用 `docker-compose --env-file .env.local up -d mailpit` 恢复并确认收件。日志只记录事件 UUID、尝试次数和结果。
+
+换机后为新测试环境从 `.env.example` 建立 `.env.local`，安装工具链及 Web 依赖，再运行 `make dev`。新测试数据库可以生成新的本机密钥。若保留旧测试库及其待办，需要通过安全渠道迁移与该库对应的 `.local/auth-key`。

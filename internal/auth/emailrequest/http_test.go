@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -113,13 +112,12 @@ func TestEmailRequestEncryptsAndCanonicalizes(t *testing.T) {
 		first.ExpiresAt.Sub(first.CreatedAt) != 15*time.Minute {
 		t.Fatal("unexpected keys, source purpose, token, or lifetime")
 	}
-	delivery, err := handler.service.envelope.Open(nil, nil, first.DeliveryCiphertext, []byte(deliveryAAD))
-	if err != nil || string(delivery) != "P.erson+tag@EXAMPLE.test" {
+	delivery, err := handler.service.codec.OpenAddress(first.DeliveryCiphertext)
+	if err != nil || delivery != "P.erson+tag@EXAMPLE.test" {
 		t.Fatal("expected encrypted original delivery address")
 	}
-	data, err := handler.service.envelope.Open(nil, nil, first.PayloadCiphertext, append([]byte(outboxAAD), first.OutboxID.Bytes[:]...))
-	var payload emailPayload
-	if err != nil || json.Unmarshal(data, &payload) != nil || payload.Address != string(delivery) ||
+	payload, err := handler.service.codec.OpenPayload(first.OutboxID.Bytes, first.PayloadCiphertext)
+	if err != nil || payload.Address != delivery ||
 		payload.Token == "" || sha256.Sum256([]byte(payload.Token)) != first.TokenDigest {
 		t.Fatal("outbox ciphertext must contain the token whose digest was persisted")
 	}

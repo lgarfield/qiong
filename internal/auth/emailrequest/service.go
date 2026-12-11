@@ -2,64 +2,33 @@ package emailrequest
 
 import (
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hkdf"
-	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/lgarfield/qiong/internal/auth/authstore"
+	"github.com/lgarfield/qiong/internal/auth/emailcodec"
 )
 
-const (
-	challengeLifetime = 15 * time.Minute
-	deliveryAAD       = "qiong/email-address/v1"
-	outboxAAD         = "qiong/email-outbox/v1/"
-)
+const challengeLifetime = 15 * time.Minute
 
 type challengeStore interface {
 	RequestEmailChallenge(context.Context, authstore.NewEmailChallenge) (time.Duration, error)
 }
 
 type service struct {
-	store     challengeStore
-	lookupKey []byte
-	envelope  cipher.AEAD
+	store challengeStore
+	codec *emailcodec.Codec
 }
 
 func newService(store challengeStore, key []byte) (*service, error) {
-	if len(key) != 32 {
-		return nil, errors.New("email authentication requires a 32-byte key")
-	}
-	lookup, err := hkdf.Key(sha256.New, key, nil, "qiong/email-lookup/v1", 32)
+	codec, err := emailcodec.New(key)
 	if err != nil {
 		return nil, err
 	}
-	encryption, err := hkdf.Key(sha256.New, key, nil, "qiong/email-encryption/v1", 32)
-	if err != nil {
-		return nil, err
-	}
-	block, err := aes.NewCipher(encryption)
-	if err != nil {
-		return nil, err
-	}
-	envelope, err := cipher.NewGCMWithRandomNonce(block)
-	if err != nil {
-		return nil, err
-	}
-	return &service{store: store, lookupKey: lookup, envelope: envelope}, nil
-}
-
-type emailPayload struct {
-	Address string `json:"address"`
-	Token   string `json:"token"`
+	return &service{store: store, codec: codec}, nil
 }
 
 func (s *service) request(ctx context.Context, address, normalized string, returnTo *string, now time.Time) (time.Duration, error) {
@@ -67,23 +36,21 @@ func (s *service) request(ctx context.Context, address, normalized string, retur
 	rand.Read(secret[:])
 	token := base64.RawURLEncoding.EncodeToString(secret[:])
 	outboxID := newUUID()
-	payload, err := json.Marshal(emailPayload{Address: address, Token: token})
+	payload, err := s.codec.SealPayload(outboxID.Bytes, emailcodec.Payload{Address: address, Token: token})
 	if err != nil {
 		return 0, err
 	}
 
-	mac := hmac.New(sha256.New, s.lookupKey)
-	mac.Write([]byte(normalized))
 	return s.store.RequestEmailChallenge(ctx, authstore.NewEmailChallenge{
 		ID:                 newUUID(),
-		Key:                authstore.EmailBatchKey{EmailKey: hex.EncodeToString(mac.Sum(nil)), Purpose: authstore.Community},
+		Key:                authstore.EmailBatchKey{EmailKey: s.codec.EmailKey(normalized), Purpose: authstore.Community},
 		TokenDigest:        sha256.Sum256([]byte(token)),
-		DeliveryCiphertext: s.envelope.Seal(nil, nil, []byte(address), []byte(deliveryAAD)),
+		DeliveryCiphertext: s.codec.SealAddress(address),
 		ReturnTo:           returnTo,
 		CreatedAt:          now,
 		ExpiresAt:          now.Add(challengeLifetime),
 		OutboxID:           outboxID,
-		PayloadCiphertext:  s.envelope.Seal(nil, nil, payload, append([]byte(outboxAAD), outboxID.Bytes[:]...)),
+		PayloadCiphertext:  payload,
 	})
 }
 

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/lgarfield/qiong/internal/auth/emaillink"
 )
 
 const Path = "/api/v1/auth/email/request"
@@ -34,7 +36,7 @@ type Handler struct {
 }
 
 func New(store challengeStore, key []byte, config Config) (*Handler, error) {
-	origin, ok := parseOrigin(config.Origin)
+	origin, ok := emaillink.Origin(config.Origin)
 	if !ok || config.SourcePerHour < 1 {
 		return nil, errors.New("email authentication requires a community origin and a positive source quota")
 	}
@@ -60,7 +62,7 @@ func (handler *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	requestID := rand.Text()
 	w.Header().Set("X-Request-ID", requestID)
 
-	origin, ok := parseOrigin(r.Header.Get("Origin"))
+	origin, ok := emaillink.Origin(r.Header.Get("Origin"))
 	if !ok || origin != handler.origin || len(r.Header.Values("Origin")) != 1 {
 		writeProblem(w, http.StatusForbidden, "FORBIDDEN", "请求来源不受信任", requestID)
 		return

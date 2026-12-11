@@ -127,3 +127,16 @@
 - `make check-auth-storage` 已尝试，当前会话仍无法连接本机 PostgreSQL。在授权环境需复跑新增的目标邮箱并发、滚动小时窗口与用途隔离测试，并按 `docs/engineering/LOCAL_DEVELOPMENT.md` 验证实际 HTTP 请求。
 - 本地验证曾返回 `404`。原启动流程只启动 API 进程，认证路由依赖额外提供的环境变量。`make dev` 现在从本地 Compose 取得应用库连接，复用本机认证密钥，并在挂载路由前应用本地迁移。显式提供其他数据库连接时，迁移由调用方负责。
 - 用户确认修复后本机 HTTP 请求验证正常，本次结果用于启动 T03。此前新增的 PostgreSQL 并发额度用例继续保留在数据库回归清单。
+
+## T03 邮件投递验收
+
+独立分支 `feat/email-auth-delivery` 基于 T02 提交 `66c961b`。实施沿用 FR-02、FR-03、FR-09、FR-10 与 ADR-03，复用原有待办表、密文格式与登录契约。
+
+- 独立执行器使用 PostgreSQL 行锁并跳过已锁行，领取社区待办时获得 60 秒租约。发送前重新读取消费状态、有效期和签发批次。完成与重排都校验租约令牌，旧执行器失去租约后无法改写结果。
+- SMTP 单次预算最长 10 秒，临时错误按 15 秒、60 秒、5 分钟加短随机偏移重排。邮件成功、任务失效、永久失败或耗尽重试时清除待办密文。SMTP 接收状态不明确时可能重发同一份邮件，重试保留相同事件 ID、Message-ID 和一次性链接。
+- 当前适配器仅连接本地回环上的 Mailpit。确认地址使用受信社区来源和 `/auth/email/confirm#token=…`。监控日志只包含事件 UUID、尝试次数和投递结果。T06 接入确认页，正式邮件供应商需另行接入。
+- 回滚可恢复至 `66c961b`，保留数据库和加密待办。恢复执行器后，仍有效且租约已结束的任务可以再次领取。
+- `go test -mod=readonly -count=1 -race ./...`、`go vet -mod=readonly ./...`、`make build-go`、Goose 迁移校验和契约比对均通过。进程内 SMTP 测试核对了 Mailpit 适配器的发送协议、稳定邮件 ID 和确认链接。
+- 当前会话无法访问 Colima、PostgreSQL 或 Mailpit，`make check-auth-storage` 在连接阶段失败。真实租约竞争、Mailpit 收件与暂停后恢复需按本地开发文档复跑。
+- 用户在本机确认 `make check-auth-storage` 通过，但打开 Mailpit 时未看到邮件。复查时 Mailpit 和 PostgreSQL 的宿主端口有监听，API 和执行器端口没有监听。新增 `make check-auth-delivery` 以单独验证从 API 受理到 Mailpit 收件。此次暂停在实际收件与故障恢复验收。
+- 受管会话运行 `make check-auth-delivery` 停在 API 连通性检查。使用测试替身确认该命令在收到 `202` 和预期邮件后退出成功，Go 竞态测试、`go vet` 和构建复跑通过。

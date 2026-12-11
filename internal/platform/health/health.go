@@ -7,9 +7,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
 	"time"
 )
 
@@ -25,19 +22,6 @@ func Handler(service string) http.Handler {
 		}
 	})
 	return mux
-}
-
-func Run(service, addressVariable, defaultAddress string) {
-	address := os.Getenv(addressVariable)
-	if address == "" {
-		address = defaultAddress
-	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := Serve(ctx, service, address, Handler(service)); err != nil {
-		log.Fatal(err)
-	}
 }
 
 func Serve(ctx context.Context, service, address string, handler http.Handler) error {

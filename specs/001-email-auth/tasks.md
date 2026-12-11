@@ -1,6 +1,6 @@
 # 邮箱登录实施任务
 
-**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T02 本机 HTTP 验证正常，进入 T03。
+**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T03 按用户要求暂停在 Mailpit 收件验收，T04 尚未开始。
 
 ## T00 进度
 
@@ -13,6 +13,10 @@
 ## T02 进度
 
 独立分支 `feat/email-auth-request` 从 T01 的 `9365fdb` 建立。已挂载社区链接申请接口，覆盖同源 JSON 校验、规范化、返回路径、两类限流及挑战与待办的原子写入。用户确认修复启动配置后，本机 HTTP 验证正常。`make check-auth-storage` 中新增的同邮箱并发、小时窗口及用途隔离用例保留在后续数据库回归清单，见 `specs/001-email-auth/review.md`。
+
+## T03 进度
+
+从 T02 提交 `66c961b` 建立独立分支 `feat/email-auth-delivery`。已实现社区邮件待办的并发领取、发送前复核、失败重排和密文清理，并接入本地 Mailpit。用户确认 PostgreSQL 用例通过，实际收件未确认。换机后启动 `make dev`，再用 `make check-auth-delivery` 完成 T03 验收。测试证据和接续方法见 `specs/001-email-auth/review.md` 与 `docs/engineering/LOCAL_DEVELOPMENT.md`。
 
 ## 顺序与交付
 

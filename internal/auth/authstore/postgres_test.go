@@ -66,6 +66,7 @@ func TestPostgresEmailAuth(t *testing.T) {
 		migrate("up")
 		assertMigrationVersion(t, pool)
 		assertAuthIndexes(t, pool)
+		checkEmailDelivery(t, pool)
 		checkAuthConstraints(t, pool)
 		checkEmailRequestQuota(t, pool)
 	})
