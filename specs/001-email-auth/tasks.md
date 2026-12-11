@@ -1,6 +1,6 @@
 # 邮箱登录实施任务
 
-**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T00 已提交，T01 本机数据库验收通过，进入 T02。
+**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T02 本机 HTTP 验证正常，进入 T03。
 
 ## T00 进度
 
@@ -10,9 +10,9 @@
 
 产品负责人已批准存储设计。工作位于 `feat/email-auth-storage`，已交付迁移、事务存储、单元测试和 PostgreSQL 集成用例。Go 测试、`go vet`、Goose 迁移文件校验与契约文件比对通过。2026-12-11 用户确认在本机执行 `make deps-up && make check-auth-storage`，全部用例通过。复跑入口见 `docs/engineering/LOCAL_DEVELOPMENT.md`。
 
-## T02 准备
+## T02 进度
 
-已按 v0.2 核对链接申请的处理顺序和验收场景，见 `specs/001-email-auth/review.md`。T01 数据库验收通过后，在独立分支接入 T02。
+独立分支 `feat/email-auth-request` 从 T01 的 `9365fdb` 建立。已挂载社区链接申请接口，覆盖同源 JSON 校验、规范化、返回路径、两类限流及挑战与待办的原子写入。用户确认修复启动配置后，本机 HTTP 验证正常。`make check-auth-storage` 中新增的同邮箱并发、小时窗口及用途隔离用例保留在后续数据库回归清单，见 `specs/001-email-auth/review.md`。
 
 ## 顺序与交付
 

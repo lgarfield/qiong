@@ -11,6 +11,24 @@ fi
 make build-go
 make deps-up
 
+if [[ -z "${QIONG_AUTH_DATABASE_URL:-}" ]]; then
+  if [[ ! -x .local/bin/goose ]]; then
+    make install-goose
+  fi
+  if ! {
+    IFS= read -r -d '' QIONG_AUTH_DATABASE_URL &&
+    IFS= read -r -d '' QIONG_AUTH_KEY
+  } < <(make --no-print-directory --silent dev-auth-config); then
+    printf '%s\n' 'Could not configure local email authentication.' >&2
+    exit 1
+  fi
+  QIONG_MIGRATION_DATABASE_URL="$QIONG_AUTH_DATABASE_URL" make migrate-up
+fi
+
+export QIONG_AUTH_DATABASE_URL QIONG_AUTH_KEY
+export QIONG_COMMUNITY_ORIGIN="${QIONG_COMMUNITY_ORIGIN:-http://127.0.0.1:${QIONG_WEB_PORT:-3000}}"
+export QIONG_AUTH_SOURCE_PER_HOUR="${QIONG_AUTH_SOURCE_PER_HOUR:-20}"
+
 pids=()
 roles=()
 

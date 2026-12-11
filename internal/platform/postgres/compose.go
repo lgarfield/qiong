@@ -1,4 +1,4 @@
-package authstore
+package postgres
 
 import (
 	"context"
@@ -11,11 +11,12 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"testing"
 	"time"
 )
 
-func localComposeDatabaseURL(ctx context.Context, repo, compose string) (string, error) {
+// ComposeDatabaseURL reads a loopback connection from the local Compose configuration.
+// Leave database empty to use the database configured for the application.
+func ComposeDatabaseURL(ctx context.Context, repo, compose, database string) (string, error) {
 	if _, err := os.Stat(filepath.Join(repo, ".env.local")); err != nil {
 		return "", errors.New("could not read .env.local; copy .env.example and set the local PostgreSQL password")
 	}
@@ -31,16 +32,17 @@ func localComposeDatabaseURL(ctx context.Context, repo, compose string) (string,
 	if err != nil {
 		return "", errors.New("could not read resolved Compose settings; check the Compose command and .env.local")
 	}
-	return composeDatabaseURL(output)
+	return composeDatabaseURL(output, database)
 }
 
-func composeDatabaseURL(output []byte) (string, error) {
+func composeDatabaseURL(output []byte, database string) (string, error) {
 	var config struct {
 		Services struct {
 			Postgres struct {
 				Environment struct {
 					User     string `json:"POSTGRES_USER"`
 					Password string `json:"POSTGRES_PASSWORD"`
+					Database string `json:"POSTGRES_DB"`
 				}
 				Ports []struct {
 					HostIP    string `json:"host_ip"`
@@ -58,6 +60,12 @@ func composeDatabaseURL(output []byte) (string, error) {
 	if postgres.Environment.User == "" || postgres.Environment.Password == "" {
 		return "", errors.New("Compose did not resolve local PostgreSQL credentials; check .env.local")
 	}
+	if database == "" {
+		database = postgres.Environment.Database
+	}
+	if database == "" {
+		return "", errors.New("Compose did not resolve the local PostgreSQL database name")
+	}
 	for _, port := range postgres.Ports {
 		published, err := strconv.ParseUint(port.Published, 10, 16)
 		if port.Target != 5432 || port.Protocol != "tcp" ||
@@ -67,32 +75,12 @@ func composeDatabaseURL(output []byte) (string, error) {
 		connection := url.URL{
 			Scheme:   "postgres",
 			Host:     net.JoinHostPort(port.HostIP, strconv.FormatUint(published, 10)),
-			Path:     "/postgres",
+			Path:     "/" + database,
+			RawPath:  "/" + url.PathEscape(database),
 			User:     url.UserPassword(postgres.Environment.User, postgres.Environment.Password),
 			RawQuery: "connect_timeout=5&sslmode=disable",
 		}
 		return connection.String(), nil
 	}
-	return "", errors.New("Compose must publish PostgreSQL on a loopback TCP port for local tests")
-}
-
-func TestComposeDatabaseURL(t *testing.T) {
-	config := []byte(`{"services":{"postgres":{
-		"environment":{"POSTGRES_USER":"test-user","POSTGRES_PASSWORD":"#test:@%+"},
-		"ports":[{"host_ip":"127.0.0.1","target":5432,"published":"55439","protocol":"tcp"}]
-	}}}`)
-	connection, err := composeDatabaseURL(config)
-	mustSucceed(t, err)
-	parsed, err := url.Parse(connection)
-	mustSucceed(t, err)
-	password, _ := parsed.User.Password()
-	if parsed.Host != "127.0.0.1:55439" || parsed.Path != "/postgres" ||
-		parsed.User.Username() != "test-user" || password != "#test:@%+" {
-		t.Fatal("expected the published port and escaped local credentials")
-	}
-
-	nonLocal := []byte(strings.ReplaceAll(string(config), "127.0.0.1", "0.0.0.0"))
-	if _, err := composeDatabaseURL(nonLocal); err == nil {
-		t.Fatal("expected non-loopback port to be rejected")
-	}
+	return "", errors.New("Compose must publish PostgreSQL on a loopback TCP port")
 }

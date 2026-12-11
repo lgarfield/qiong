@@ -33,6 +33,47 @@ type NewEmailChallenge struct {
 	PayloadCiphertext  []byte
 }
 
+// RequestEmailChallenge applies the target quota while holding the same batch
+// lock used for issuance. Keep challenge rows through the quota window during cleanup.
+func (store *Store) RequestEmailChallenge(ctx context.Context, input NewEmailChallenge) (time.Duration, error) {
+	const (
+		window          = time.Hour
+		minimumInterval = time.Minute
+		maxRequests     = 5
+	)
+	var retry time.Duration
+	err := store.WithinTx(ctx, func(tx *Tx) error {
+		batch, err := tx.lockBatchForIssue(ctx, input.Key)
+		if err != nil {
+			return err
+		}
+		var count int
+		var newest, oldest *time.Time
+		err = tx.tx.QueryRow(ctx, `
+			SELECT count(*), max(created_at), min(created_at) FROM (
+				SELECT created_at FROM auth_login_challenges
+				WHERE email_key = $1 AND purpose = $2 AND created_at > $3
+				ORDER BY created_at DESC LIMIT $4
+			) recent`,
+			input.Key.EmailKey, input.Key.Purpose, input.CreatedAt.Add(-window), maxRequests,
+		).Scan(&count, &newest, &oldest)
+		if err != nil {
+			return databaseError("check email request quota", err)
+		}
+		if newest != nil {
+			retry = max(retry, newest.Add(minimumInterval).Sub(input.CreatedAt))
+		}
+		if count == maxRequests {
+			retry = max(retry, oldest.Add(window).Sub(input.CreatedAt))
+		}
+		if retry > 0 {
+			return nil
+		}
+		return tx.insertEmailChallenge(ctx, input, batch)
+	})
+	return retry, err
+}
+
 func (tx *Tx) LockEmailBatch(ctx context.Context, key EmailBatchKey) (int64, error) {
 	var batch int64
 	err := tx.tx.QueryRow(ctx, `
@@ -44,19 +85,26 @@ func (tx *Tx) LockEmailBatch(ctx context.Context, key EmailBatchKey) (int64, err
 
 // IssueEmailChallenge records the challenge and its delivery event in the same transaction.
 func (tx *Tx) IssueEmailChallenge(ctx context.Context, input NewEmailChallenge) error {
-	_, err := tx.tx.Exec(ctx, `
-		INSERT INTO auth_email_batches (email_key, purpose)
-		VALUES ($1, $2)
-		ON CONFLICT (email_key, purpose) DO NOTHING`, input.Key.EmailKey, input.Key.Purpose)
-	if err != nil {
-		return databaseError("initialize email batch", err)
-	}
-
-	batch, err := tx.LockEmailBatch(ctx, input.Key)
+	batch, err := tx.lockBatchForIssue(ctx, input.Key)
 	if err != nil {
 		return err
 	}
-	_, err = tx.tx.Exec(ctx, `
+	return tx.insertEmailChallenge(ctx, input, batch)
+}
+
+func (tx *Tx) lockBatchForIssue(ctx context.Context, key EmailBatchKey) (int64, error) {
+	_, err := tx.tx.Exec(ctx, `
+		INSERT INTO auth_email_batches (email_key, purpose)
+		VALUES ($1, $2)
+		ON CONFLICT (email_key, purpose) DO NOTHING`, key.EmailKey, key.Purpose)
+	if err != nil {
+		return 0, databaseError("initialize email batch", err)
+	}
+	return tx.LockEmailBatch(ctx, key)
+}
+
+func (tx *Tx) insertEmailChallenge(ctx context.Context, input NewEmailChallenge, batch int64) error {
+	_, err := tx.tx.Exec(ctx, `
 		INSERT INTO auth_login_challenges (
 			id, email_key, purpose, issued_batch, token_digest, delivery_ciphertext,
 			return_to, created_at, expires_at

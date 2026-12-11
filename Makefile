@@ -3,7 +3,7 @@ GO ?= go
 GOOSE := .local/bin/goose
 GOOSE_VERSION := v3.30.2
 
-.PHONY: deps-up deps-down build-go check-go dev install-goose migrate-up check-auth-storage
+.PHONY: deps-up deps-down build-go check-go dev dev-auth-config install-goose migrate-up check-auth-storage
 
 deps-up:
 	$(COMPOSE) --env-file .env.local up -d --wait --wait-timeout 45
@@ -34,3 +34,6 @@ check-auth-storage:
 
 dev:
 	bash scripts/dev.sh
+
+dev-auth-config:
+	@GOCACHE="$${GOCACHE:-$(CURDIR)/.local/go-build}" QIONG_DEV_COMPOSE="$(COMPOSE)" $(GO) run ./scripts/devauth

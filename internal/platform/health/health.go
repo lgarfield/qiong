@@ -35,26 +35,28 @@ func Run(service, addressVariable, defaultAddress string) {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := serve(ctx, service, address); err != nil {
+	if err := Serve(ctx, service, address, Handler(service)); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func serve(ctx context.Context, service, address string) error {
+func Serve(ctx context.Context, service, address string, handler http.Handler) error {
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		return err
 	}
 	server := &http.Server{
-		Handler:           Handler(service),
-		ReadHeaderTimeout: 5 * time.Second,
+		Handler:           handler,
+		ReadHeaderTimeout: 3 * time.Second,
+		ReadTimeout:       3 * time.Second,
+		WriteTimeout:      5 * time.Second,
 		IdleTimeout:       30 * time.Second,
 	}
 	result := make(chan error, 1)
 	go func() {
 		result <- server.Serve(listener)
 	}()
-	log.Printf("%s health endpoint listening on %s", service, listener.Addr())
+	log.Printf("%s listening on %s", service, listener.Addr())
 
 	select {
 	case err = <-result:

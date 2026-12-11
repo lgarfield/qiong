@@ -32,7 +32,7 @@ func TestPostgresEmailAuth(t *testing.T) {
 	mustSucceed(t, err)
 	useLocalCompose := databaseURL == ""
 	if useLocalCompose {
-		databaseURL, err = localComposeDatabaseURL(t.Context(), repo, compose)
+		databaseURL, err = postgres.ComposeDatabaseURL(t.Context(), repo, compose, "postgres")
 		mustSucceed(t, err)
 	}
 
@@ -67,6 +67,7 @@ func TestPostgresEmailAuth(t *testing.T) {
 		assertMigrationVersion(t, pool)
 		assertAuthIndexes(t, pool)
 		checkAuthConstraints(t, pool)
+		checkEmailRequestQuota(t, pool)
 	})
 
 	t.Run("populated_database", func(t *testing.T) {

@@ -98,3 +98,29 @@ make check-auth-storage
 测试会创建并清理名称以 `qiong_t01_` 开头的两个随机数据库，覆盖空库、预置合成数据的库、重复迁移、锁竞争和事务回滚。普通 `make check-go` 仅在显式提供测试连接地址时运行数据库用例。
 
 本地应用库要应用迁移时，单独设置 `QIONG_MIGRATION_DATABASE_URL`，并运行 `make migrate-up`。迁移由单独的发布任务运行。首份迁移的 `down` 保留数据并拒绝降级。应用回滚使用兼容的上一版本，数据库恢复按 `docs/operations/RUNBOOK.md` 的备份与发布关卡处理。
+
+## 本地验证邮箱链接申请
+
+用 Ctrl-C 停止已运行的 `make dev`，再执行 `make dev`。默认从 `.env.local` 对应的 Compose 配置读取应用库和回环端口，复用 `.local/auth-key`，在启动 API 前应用本地迁移。该密钥首次启动时生成，供后续启动和邮件执行器使用。保留现有密钥以继续读取已写入的邮箱数据和待办。
+
+API 启动日志出现 `community email request enabled` 后，可以发起下方请求。
+
+直接启动 API 或使用自定义数据库时，可通过以下变量配置。显式提供数据库 URL 时，由调用方先为目标库运行迁移。数据库 URL 中的凭据保留字符需要编码。
+
+| 变量 | 本地设置 |
+| --- | --- |
+| `QIONG_AUTH_DATABASE_URL` | 使用应用库的连接地址。例如 `postgres://qiong:<本地密码>@127.0.0.1:55432/qiong?sslmode=disable`。直接运行 API 二进制且未设置此变量时，仅提供健康检查。 |
+| `QIONG_AUTH_KEY` | 本地生成一次 32 字节随机密钥并安全保存，例如使用 `openssl rand -hex 32`。重启使用同一密钥，因为邮箱查找键和待办加密均依赖它。 |
+| `QIONG_COMMUNITY_ORIGIN` | 社区地址。`make dev` 默认使用 `http://127.0.0.1:3000`，随 `QIONG_WEB_PORT` 调整。 |
+| `QIONG_AUTH_SOURCE_PER_HOUR` | 每来源每小时的请求额度。`make dev` 默认使用 `20`，部署配置独立确定。 |
+| `QIONG_AUTH_RETURN_PATHS` | 可选，逗号分隔的已允许社区路径。默认允许 `/`。 |
+| `QIONG_AUTH_TRUSTED_PROXIES` | 直连时留空。使用反向代理时按部署配置列出可信网段，代理须提供实际连接来源。 |
+
+```sh
+curl -i http://127.0.0.1:8080/api/v1/auth/email/request \
+  -H 'Origin: http://127.0.0.1:3000' \
+  -H 'Content-Type: application/json' \
+  --data '{"email":"tester@example.test","returnTo":"/"}'
+```
+
+新请求应得到无正文的 `202`。一分钟内重试同一邮箱应得到 `429` 和 `Retry-After`。在独立测试库中用 `make check-auth-storage` 验证并发额度与数据一致性。T02 验证以写入加密待办为止，实际投递由 T03 验收。
