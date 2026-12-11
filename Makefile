@@ -1,7 +1,9 @@
 COMPOSE ?= docker-compose
 GO ?= go
+GOOSE := .local/bin/goose
+GOOSE_VERSION := v3.30.2
 
-.PHONY: deps-up deps-down build-go check-go dev
+.PHONY: deps-up deps-down build-go check-go dev install-goose migrate-up check-auth-storage
 
 deps-up:
 	$(COMPOSE) --env-file .env.local up -d --wait --wait-timeout 45
@@ -16,6 +18,19 @@ build-go:
 
 check-go:
 	$(GO) test ./...
+
+install-goose:
+	GOBIN="$(CURDIR)/.local/bin" $(GO) install -tags='no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb' github.com/pressly/goose/v3/cmd/goose@$(GOOSE_VERSION)
+
+migrate-up:
+	@test -n "$$QIONG_MIGRATION_DATABASE_URL" || { echo 'Set QIONG_MIGRATION_DATABASE_URL'; exit 1; }
+	@GOOSE_DRIVER=postgres GOOSE_DBSTRING="$$QIONG_MIGRATION_DATABASE_URL" $(GOOSE) -env=none -dir db/migrations -table goose_db_version up
+
+check-auth-storage:
+	@test -x "$(GOOSE)" || { echo 'Run make install-goose first'; exit 1; }
+	GOCACHE="$${GOCACHE:-$(CURDIR)/.local/go-build}" \
+	QIONG_AUTH_TEST_COMPOSE="$(COMPOSE)" QIONG_GOOSE_BIN="$(CURDIR)/$(GOOSE)" \
+	$(GO) test -count=1 -v ./internal/auth/authstore
 
 dev:
 	bash scripts/dev.sh

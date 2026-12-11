@@ -81,3 +81,20 @@ curl --fail --silent --show-error http://127.0.0.1:8081/healthz
 | T00 交接 | 工程基座保留 `package-lock.json` 和本机启动验证结果。T01 存储设计批准后从该基座创建独立分支。 |
 
 修改范围包括工具版本或模块拓扑时，先核对相应 ADR。合成测试数据和构建产物沿用 `.gitignore` 中的本机边界。
+
+## 邮箱认证迁移与数据库验证
+
+使用 Go 1.26.12 和 PostgreSQL 18。运行 `make install-goose` 将固定版本的 Goose 安装到 `.local/bin/goose`。复跑迁移和集成测试可使用本地 Compose 的 PostgreSQL。测试连接的账号需能创建临时数据库。
+
+```sh
+make deps-up
+make install-goose
+.local/bin/goose -env=none -dir db/migrations validate
+make check-auth-storage
+```
+
+`make check-auth-storage` 默认读取 Compose 解析后的 `.env.local` 配置，使用 PostgreSQL 在本机回环地址发布的端口，并对连接 URL 中的凭据自动编码。使用独立的 PostgreSQL 测试实例时，可以用 `QIONG_AUTH_TEST_DATABASE_URL` 显式覆盖，例如 `postgres://qiong:<本地密码>@127.0.0.1:55432/postgres?sslmode=disable`。覆盖地址中的 URL 保留字符需自行编码。
+
+测试会创建并清理名称以 `qiong_t01_` 开头的两个随机数据库，覆盖空库、预置合成数据的库、重复迁移、锁竞争和事务回滚。普通 `make check-go` 仅在显式提供测试连接地址时运行数据库用例。
+
+本地应用库要应用迁移时，单独设置 `QIONG_MIGRATION_DATABASE_URL`，并运行 `make migrate-up`。迁移由单独的发布任务运行。首份迁移的 `down` 保留数据并拒绝降级。应用回滚使用兼容的上一版本，数据库恢复按 `docs/operations/RUNBOOK.md` 的备份与发布关卡处理。

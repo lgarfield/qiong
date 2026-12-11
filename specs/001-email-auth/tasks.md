@@ -1,10 +1,18 @@
 # 邮箱登录实施任务
 
-**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T00 工程基座已交付，T01 存储设计待批准。
+**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T00 已提交，T01 本机数据库验收通过，进入 T02。
 
 ## T00 进度
 
-工程基座在 `chore/bootstrap-local-dev` 交付，文档基线为 `f364a2b`。2026-12-11 用户确认本机运行验证完成，另复核了依赖与锁文件、Web 类型检查、Go 1.26.12 测试和编译、Compose 配置。运行证据见 `docs/engineering/LOCAL_DEVELOPMENT.md`。T01 存储设计批准后，从工程基座创建独立分支。
+工程基座在 `chore/bootstrap-local-dev` 提交为 `d6e0a4f`，文档基线为 `f364a2b`。2026-12-11 用户确认本机运行验证完成，另复核了依赖与锁文件、Web 类型检查、Go 1.26.12 测试和编译、Compose 配置。运行证据见 `docs/engineering/LOCAL_DEVELOPMENT.md`。
+
+## T01 进度
+
+产品负责人已批准存储设计。工作位于 `feat/email-auth-storage`，已交付迁移、事务存储、单元测试和 PostgreSQL 集成用例。Go 测试、`go vet`、Goose 迁移文件校验与契约文件比对通过。2026-12-11 用户确认在本机执行 `make deps-up && make check-auth-storage`，全部用例通过。复跑入口见 `docs/engineering/LOCAL_DEVELOPMENT.md`。
+
+## T02 准备
+
+已按 v0.2 核对链接申请的处理顺序和验收场景，见 `specs/001-email-auth/review.md`。T01 数据库验收通过后，在独立分支接入 T02。
 
 ## 顺序与交付
 
