@@ -1,43 +1,83 @@
-# 本地工程初始化与环境检查
+# 本地工程基座 T00
 
-**检查日期**：2026-12-10。工作区为 macOS arm64。登录任务的 T00 进度见 `specs/001-email-auth/tasks.md`。
+**确认日期**：2026-12-10。本文记录目录、工程选型、启动方式和验收。T00 与业务任务的关系见 `specs/001-email-auth/tasks.md`。产品范围和架构沿用已批准的 PRD、ADR 与邮箱登录设计。
 
 ## Git 基线
 
-GitHub 仓库为 `https://github.com/lgarfield/qiong.git`，公开，默认分支为 `main`。GitHub 连接器在初始化检查时确认远端为空。本地 Git 为 Apple Git 2.39.5，可解析提交者身份。
+文档基线是 `main` 上的 `f364a2b`。T00 在 `chore/bootstrap-local-dev` 交付本地工程基座和依赖锁文件。`origin` 配置为 `https://github.com/lgarfield/qiong.git`，首次推送单独处理。
 
-本机终端已初始化工作区。复查确认当前在 `main`，`origin` 的读取和推送地址均为上述 URL。检查时本地尚无首个提交。当前执行环境运行 `git add` 时无法创建 `.git/index.lock`，暂存、提交和创建分支均未完成。命令行的 `git ls-remote` 在此环境未能解析 GitHub 主机名，远端空仓库状态来自 GitHub 连接器。
+日常工作使用 `git status --short --branch` 核对上下文，用独立分支或工作树分隔任务。同次交付核对 `git diff --check` 与 `git diff --cached --check`。项目宪章见 `.specify/memory/constitution.md`。
 
-从仓库根目录检查基线，再在有权写入 Git 元数据的终端创建首个本地提交及后续工程分支：
+## 目录和选型
+
+| 位置 | 职责 |
+| --- | --- |
+| `apps/web/`、`apps/admin/` | 社区与管理后台各自拥有 Next.js 应用和独立构建入口。T00 先搭建社区入口；后台目录随首次后台交付创建。 |
+| `cmd/api/`、`cmd/worker/` | Go API 与执行器的独立进程入口，使用同一个根模块 `github.com/lgarfield/qiong`。 |
+| `internal/`、`db/migrations/` | Go 业务包、基础适配层以及版本化数据库迁移。第一个业务迁移由 T01 交付。 |
+| `compose.yaml`、`.env.example` | 本地依赖容器和公开配置模板。真实本机环境文件为 `.env.local`。 |
+| `docs/`、`specs/` | 项目级规范、运行手册与各功能的设计及验收。 |
+
+| 组件 | T00 采用 |
+| --- | --- |
+| Web | Node.js 26.15.0 LTS，采用所附 npm 11.21.3。根目录使用 npm workspaces 和单个 `package-lock.json`。社区采用 Next.js 16.5.1、App Router、React 19.3.1 和 TypeScript，首次安装后将依赖锁文件纳入版本控制。 [Node.js 发布说明](https://nodejs.org/en/blog/release/v26.15.0/) · [Node.js 下载归档](https://nodejs.org/en/download/archive/v26.15.0) · [Next.js 支持策略](https://nextjs.org/support-policy) |
+| Go | 采用 Go 1.26.12，包含较当前已安装的 1.26.4 更新的修复。T00 的 HTTP 健康检查先用标准库。数据库驱动随 T01 的迁移和身份存储选型。 [Go 发布历史](https://go.dev/doc/devel/release) |
+| 数据库 | 本地使用 `postgres:18.7-bookworm`，命名卷挂载 `/var/lib/postgresql`。PostgreSQL 容器端口为 5432，本机默认端口 55432。 [PostgreSQL 官方镜像](https://hub.docker.com/_/postgres) |
+| 测试邮件 | 使用 `axllent/mailpit:v1.34.1`。本机 SMTP 默认 11025，收件箱默认 18025；Compose 内部分别使用 1025 和 8025。 [Mailpit 发布记录](https://github.com/axllent/mailpit/releases) · [Mailpit 镜像与端口](https://mailpit.axllent.org/docs/install/docker/) |
+
+T00 本地依赖仅包括 PostgreSQL 和测试邮件。OpenSearch、对象存储和观测组件沿用各自 ADR，随需要它们的任务接入。Web 在本机默认 3000，Go API 默认 8080，执行器独立启动并在 8081 提供健康接口。三个健康接口只检查各自的进程。邮箱认证的浏览器验证使用其设计规定的域名、Cookie 和 HTTPS。
+
+## 启动本地依赖
+
+`.env.example` 可以提交，`.env.local` 由 Git 忽略。首次复制后，为 `QIONG_POSTGRES_PASSWORD` 填写本地测试密码。端口冲突时修改对应的配置项。多工作树并行时为每个工作树使用不同 Compose 项目名、端口和本地配置。
 
 ```sh
-git status --short --branch
-git remote get-url origin
-git check-ignore -v .env .env.local .local/postgres node_modules/pkg .next/cache
-git add -- AGENTS.md .gitignore .specify/memory/constitution.md docs specs
-git diff --cached --check
-git commit -m "Establish project documentation baseline"
-git switch -c chore/bootstrap-local-dev
+cp -n .env.example .env.local
+# 编辑 .env.local，填入本地测试密码
+docker info
+docker-compose --env-file .env.local config --quiet
+docker-compose --env-file .env.local up -d --wait
+docker-compose --env-file .env.local ps
+docker-compose --env-file .env.local exec -T postgres pg_isready -U qiong -d qiong
+curl --fail --silent --show-error http://127.0.0.1:18025/readyz
 ```
 
-先检查暂存内容再提交。示例环境文件、项目宪章和接口契约应可追踪。其余开发工作使用独立分支，多 Agent 并行时各自使用独立工作树，见 `AGENTS.md`。首次推送是独立操作。
+上面两个探针使用示例账号、库名和端口，修改配置时同步修改探针。SMTP smoke 使用本地地址发送一封合成测试邮件，在收件箱确认收到。停止依赖使用 `docker-compose --env-file .env.local down`，保留数据库卷。 [Mailpit 健康检查](https://mailpit.axllent.org/docs/integration/healthcheck/)
 
-## 工具与本机状态
+## 启动应用基座
 
-| 项目 | 实测 | 状态 |
-| --- | --- | --- |
-| Go | 1.26.4。使用独立缓存执行临时程序，编译并运行成功。 | 可用，项目尚无 `go.mod`。 |
-| Node.js / npm | 26.13.1 / 11.20.0。Node 运行探针通过。 | 当前机器满足 Next.js 官方最低 Node.js 要求，项目版本仍需随应用清单锁定。 [Next.js 环境要求](https://nextjs.org/docs/app/getting-started/installation#system-requirements) |
-| Docker CLI | 29.5.3，默认上下文为 Colima。 | 客户端可用；本次访问 Docker socket 被拒，未验证运行容器。 |
-| Colima | 0.10.3。 | `colima status` 报告未运行。 |
-| Compose | 独立 `docker-compose` 5.1.4。 | 最小配置解析通过；`docker compose` 子命令不可用。 |
-| 数据及邮件 | 工作区尚无 Compose 配置；未在 PATH 找到 `psql` 或 `pg_isready`。 | PostgreSQL 与测试邮件服务待验证。主机无需另外安装数据库客户端即可选择容器内的工具。 |
-| 工作流工具 | `gh` 2.99.0、`uv` 0.13.10、Python 3.9.6。 | 可查询版本。未在 PATH 找到 `specify`；项目宪章已按其文件惯例放置。 |
+安装上表指定的工具链后，在仓库根目录执行：
 
-在有权管理本机容器进程的终端中，用 `colima status` 核对状态；如果未运行，再执行 `colima start`。使用 `docker info` 验证引擎连通性，Compose 采用本机已验证的 `docker-compose` 命令。实际服务配置建立后才运行项目容器、迁移和测试邮件。当前检查没有拉取镜像或启动任何容器。
+```sh
+npm install
+npm run typecheck:web
+npm run build:web
+make check-go
+make dev
+```
 
-## 工作区入口
+已有锁文件时用 `npm ci` 安装依赖。`make dev` 构建两个 Go 进程、启动本地依赖，并运行 Web、API 和执行器。按 Ctrl-C 停止应用进程。容器可继续为再次启动提供依赖，使用 `make deps-down` 停止容器并保留数据库卷。并行工作树可用 `QIONG_WEB_PORT`、`QIONG_API_ADDR` 和 `QIONG_WORKER_ADDR` 覆盖相应应用端口。
 
-- 项目宪章：`.specify/memory/constitution.md`。
-- 公开示例配置可提交；本机凭据、测试数据和构建输出按 `.gitignore` 管理。
-- 本地服务与部署演练：`docs/operations/RUNBOOK.md`。项目工程基座将提供应用清单、版本约束、容器配置及可复跑的启动步骤。
+另开终端检查应用健康：
+
+```sh
+curl --fail --silent --show-error http://127.0.0.1:3000/healthz
+curl --fail --silent --show-error http://127.0.0.1:8080/healthz
+curl --fail --silent --show-error http://127.0.0.1:8081/healthz
+```
+
+## 验收进度
+
+2026-12-11，用户确认已在本机执行并完成运行验证。下表分别记录本机确认和当前会话实际复核的部分。
+
+| 检查 | 当前结果 |
+| --- | --- |
+| 本地 Git 与分支 | 已验证文档基线、独立分支、暂存和 Git 对象完整性。 |
+| 现有工具 | 当前会话默认 `go version` 为 1.26.12。当前会话的 Node 和 npm 分别为 26.13.1 和 11.20.0，低于项目目标版本，不能以该会话的结果替代目标版本验证。 |
+| 本地依赖配置 | Compose、端口、卷和启动脚本的静态验证通过。`.env.local` 已生成并核对为忽略文件。 |
+| 容器及服务连通 | 本机实跑由用户确认。当前会话无法访问 Colima socket，重试本地 HTTP 探针没有连接到运行实例，本会话未独立复核数据库和邮件送达。 |
+| Go API 与执行器 | 当前会话用目标 Go 1.26.12 运行健康处理器测试、编译 API 和执行器，均通过。进程 HTTP 实跑结果来源为用户的本机确认。 |
+| 社区 Web | 锁文件已生成，`npm ls --workspace @qiong/web --depth=0` 确认依赖已安装，`tsc --project apps/web/tsconfig.json --noEmit --incremental false` 通过。当前会话未重新执行 Web 构建。 |
+| T00 交接 | 工程基座保留 `package-lock.json` 和本机启动验证结果。T01 存储设计批准后从该基座创建独立分支。 |
+
+修改范围包括工具版本或模块拓扑时，先核对相应 ADR。合成测试数据和构建产物沿用 `.gitignore` 中的本机边界。

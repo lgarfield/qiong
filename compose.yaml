@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: ${QIONG_POSTGRES_DB:-qiong}
+      POSTGRES_USER: ${QIONG_POSTGRES_USER:-qiong}
+      POSTGRES_PASSWORD: ${QIONG_POSTGRES_PASSWORD:?Set QIONG_POSTGRES_PASSWORD in .env.local}
+    ports:
+      - "127.0.0.1:${QIONG_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:${QIONG_SMTP_PORT:-11025}:1025"
+      - "127.0.0.1:${QIONG_MAIL_UI_PORT:-18025}:8025"
+
+volumes:
+  postgres-data:

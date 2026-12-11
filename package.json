@@ -1,0 +1,15 @@
+{
+  "name": "qiong",
+  "private": true,
+  "workspaces": ["apps/web"],
+  "engines": {
+    "node": "26.15.0",
+    "npm": "11.21.3"
+  },
+  "packageManager": "npm@11.21.3",
+  "scripts": {
+    "dev:web": "npm run dev --workspace @qiong/web",
+    "build:web": "npm run build --workspace @qiong/web",
+    "typecheck:web": "npm run typecheck --workspace @qiong/web"
+  }
+}

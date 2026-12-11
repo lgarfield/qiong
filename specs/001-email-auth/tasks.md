@@ -1,10 +1,10 @@
 # 邮箱登录实施任务
 
-**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：任务已拆解，等待工程基座。所有实现与运行态验证均待执行。
+**基线**：L3 设计 v0.2，2026-12-10 已批准。需求、方案与审批记录分别位于 `specs/001-email-auth/spec.md`、`specs/001-email-auth/plan.md` 和 `specs/001-email-auth/review.md`。**状态**：T00 工程基座已交付，T01 存储设计待批准。
 
 ## T00 进度
 
-已写入项目宪章初稿和忽略规则，并完成 GitHub 仓库与本机工具链检查。用户已建立本地 Git 元数据；复查确认当前分支为 `main`，`origin` 已配置。首个本地提交、独立开发分支、应用基座和容器验证仍待完成，见 `docs/engineering/LOCAL_DEVELOPMENT.md`。T00 尚未通过。
+工程基座在 `chore/bootstrap-local-dev` 交付，文档基线为 `f364a2b`。2026-12-11 用户确认本机运行验证完成，另复核了依赖与锁文件、Web 类型检查、Go 1.26.12 测试和编译、Compose 配置。运行证据见 `docs/engineering/LOCAL_DEVELOPMENT.md`。T01 存储设计批准后，从工程基座创建独立分支。
 
 ## 顺序与交付
 
