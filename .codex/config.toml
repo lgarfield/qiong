@@ -1,0 +1,7 @@
+default_permissions = "qiong-git"
+
+[permissions.qiong-git]
+extends = ":workspace"
+
+[permissions.qiong-git.filesystem]
+"/Users/gar/workspace/apps/qiong/.git" = "write"
