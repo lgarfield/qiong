@@ -4,7 +4,9 @@
 
 ## Git 基线
 
-文档基线是 `main` 上的 `f364a2b`。T00 在 `chore/bootstrap-local-dev` 交付本地工程基座和依赖锁文件。`origin` 配置为 `https://github.com/lgarfield/qiong.git`，首次推送单独处理。
+初始文档基线为 `f364a2b`。2026-12-14 已将 `chore/bootstrap-local-dev`、`feat/email-auth-storage`、`feat/email-auth-request` 和 `feat/email-auth-delivery` 的提交快进汇入 `main`。本次代码基线是 `78202eb`，包含 T00 工程基座、T01 认证存储、T02 链接申请和 T03 邮件执行器。`origin` 为 `https://github.com/lgarfield/qiong.git`。
+
+换机从 `main` 接续。T01 数据库用例和 T02 HTTP 请求已有本机通过记录。T03 仍待真实 Mailpit 收件和故障恢复验收，T04 尚未开始。启动本地工程后，使用本页「本地验证邮件投递」步骤复跑。该基线用于开发接续。
 
 日常工作使用 `git status --short --branch` 核对上下文，用独立分支或工作树分隔任务。同次交付核对 `git diff --check` 与 `git diff --cached --check`。项目宪章见 `.specify/memory/constitution.md`。
 
